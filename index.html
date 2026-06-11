@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>交換生行前待辦檢查小幫手</title>
+  <style>
+    :root {
+      --bg: #f7f3ee;
+      --card: #ffffff;
+      --text: #263238;
+      --muted: #6b7280;
+      --main: #ff8a3d;
+      --main-dark: #d9651f;
+      --soft: #fff1e8;
+      --line: #eadfd6;
+      --ok: #2e7d32;
+      --warn: #b45309;
+      --danger: #b91c1c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, #fff8ef, var(--bg));
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    header {
+      padding: 38px 20px 24px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.8rem, 4vw, 3rem);
+    }
+
+    header p {
+      margin: 0 auto;
+      max-width: 760px;
+      color: var(--muted);
+    }
+
+    main {
+      width: min(1080px, 92vw);
+      margin: 0 auto 48px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      box-shadow: 0 14px 35px rgba(91, 60, 31, 0.09);
+      padding: 22px;
+    }
+
+    .card h2 {
+      margin: 0 0 16px;
+      font-size: 1.25rem;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      margin: 12px 0 6px;
+    }
+
+    input[type="text"], input[type="date"], input[type="number"] {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      font-size: 1rem;
+      background: #fff;
+    }
+
+    .grid-two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .task-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fffdfb;
+    }
+
+    .task-item input {
+      margin-top: 5px;
+      transform: scale(1.15);
+      accent-color: var(--main);
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 4px;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 18px;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--main), var(--main-dark));
+      color: white;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover { transform: translateY(-1px); opacity: 0.95; }
+
+    .secondary {
+      background: #fff;
+      color: var(--main-dark);
+      border: 1px solid #ffd0b2;
+      margin-top: 10px;
+    }
+
+    .result-box {
+      border-radius: 18px;
+      background: var(--soft);
+      border: 1px dashed #ffb178;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .big-number {
+      font-size: 2.35rem;
+      font-weight: 900;
+      color: var(--main-dark);
+      margin: 4px 0 0;
+    }
+
+    .progress-wrap {
+      background: #f1e5dc;
+      height: 16px;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 10px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ffa05e, #ff6b2b);
+      transition: width 0.25s ease;
+    }
+
+    ul {
+      padding-left: 1.2rem;
+      margin: 8px 0 0;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--line);
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 3px 4px 3px 0;
+    }
+
+    .status-ok { color: var(--ok); font-weight: 800; }
+    .status-warn { color: var(--warn); font-weight: 800; }
+    .status-danger { color: var(--danger); font-weight: 800; }
+
+    footer {
+      width: min(1080px, 92vw);
+      margin: -20px auto 40px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    @media (max-width: 820px) {
+      main { grid-template-columns: 1fr; }
+      .grid-two { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>✈️ 交換生行前待辦檢查小幫手</h1>
+    <p>輸入出發日期、目的地與目前已完成事項，系統會自動計算剩餘天數、完成進度，並產生下一步優先待辦清單。</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>1. 輸入你的交換資訊</h2>
+
+      <label for="destination">交換地點</label>
+      <input id="destination" type="text" value="比利時布魯塞爾" />
+
+      <div class="grid-two">
+        <div>
+          <label for="departDate">預計出發日</label>
+          <input id="departDate" type="date" />
+        </div>
+        <div>
+          <label for="budget">每月生活預算（€）</label>
+          <input id="budget" type="number" min="0" value="900" />
+        </div>
+      </div>
+
+      <p class="hint">預算只是自我檢查用，請依學校、簽證與實際租屋資訊自行更新。</p>
+
+      <h2 style="margin-top: 22px;">2. 勾選已完成事項</h2>
+      <div class="task-list" id="taskList"></div>
+
+      <button onclick="generatePlan()">產生我的行前計畫</button>
+      <button class="secondary" onclick="resetAll()">清空重新開始</button>
+    </section>
+
+    <section class="card">
+      <h2>3. 系統產生結果</h2>
+      <div id="result">
+        <div class="result-box">
+          <p>請先輸入左側資料，再按下「產生我的行前計畫」。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    本作品為 Vibe Coding 課堂展示用靜態網頁。資料以使用者輸入為主，避免自動生成不存在或未查證資訊。
+  </footer>
+
+  <script>
+    const tasks = [
+      { id: 'passport', label: '確認護照效期足夠', stage: 'basic' },
+      { id: 'admission', label: '收到交換學校入學／接收文件', stage: 'basic' },
+      { id: 'visa', label: '完成簽證申請資料', stage: 'visa' },
+      { id: 'finance', label: '完成財力證明／Blocked Account 或銀行文件', stage: 'visa' },
+      { id: 'housing', label: '確認住宿或租屋合約', stage: 'life' },
+      { id: 'insurance', label: '確認保險與健康文件', stage: 'life' },
+      { id: 'ticket', label: '購買機票並確認抵達交通', stage: 'travel' },
+      { id: 'course', label: '確認選課或 Learning Agreement', stage: 'school' },
+      { id: 'packing', label: '整理行李清單與重要文件備份', stage: 'travel' },
+      { id: 'phone', label: '確認手機網路、信用卡與當地付款方式', stage: 'life' }
+    ];
+
+    const taskList = document.getElementById('taskList');
+    const saved = JSON.parse(localStorage.getItem('exchangePrepData') || '{}');
+
+    function init() {
+      const today = new Date();
+      const defaultDate = new Date(today.getTime() + 90 * 24 * 60 * 60 * 1000);
+      document.getElementById('departDate').value = saved.departDate || defaultDate.toISOString().split('T')[0];
+      document.getElementById('destination').value = saved.destination || '比利時布魯塞爾';
+      document.getElementById('budget').value = saved.budget || 900;
+
+      tasks.forEach(task => {
+        const div = document.createElement('label');
+        div.className = 'task-item';
+        div.innerHTML = `
+          <input type="checkbox" id="${task.id}" ${saved[task.id] ? 'checked' : ''} />
+          <span>${task.label}</span>
+        `;
+        taskList.appendChild(div);
+      });
+    }
+
+    function getDaysLeft(dateString) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const target = new Date(dateString);
+      const diff = target - today;
+      return Math.ceil(diff / (1000 * 60 * 60 * 24));
+    }
+
+    function getStageAdvice(daysLeft) {
+      if (daysLeft < 0) {
+        return { level: 'danger', text: '出發日已過，請更新日期或改用本工具整理抵達後待辦。' };
+      }
+      if (daysLeft <= 14) {
+        return { level: 'danger', text: '倒數兩週內，請優先確認簽證、住宿、機票、保險與文件影本。' };
+      }
+      if (daysLeft <= 45) {
+        return { level: 'warn', text: '進入衝刺期，建議每天完成 1 到 2 項行政或生活準備。' };
+      }
+      if (daysLeft <= 90) {
+        return { level: 'warn', text: '現在適合完成簽證、住宿、財力與選課等重要事項。' };
+      }
+      return { level: 'ok', text: '時間還算充裕，可以先處理文件、住宿與預算規劃。' };
+    }
+
+    function getBudgetAdvice(budget) {
+      if (budget <= 0 || Number.isNaN(budget)) {
+        return '尚未輸入有效預算，請填入每月預估可用金額。';
+      }
+      if (budget < 700) {
+        return '預算偏緊，建議優先確認房租、交通與飲食固定支出。';
+      }
+      if (budget <= 1100) {
+        return '預算中等，建議保留一筆緊急備用金，避免剛抵達時支出過高。';
+      }
+      return '預算較充裕，但仍建議記帳，避免初期採買與旅行支出失控。';
+    }
+
+    function generatePlan() {
+      const destination = document.getElementById('destination').value.trim() || '未填寫目的地';
+      const departDate = document.getElementById('departDate').value;
+      const budget = Number(document.getElementById('budget').value);
+      const daysLeft = getDaysLeft(departDate);
+      const checked = tasks.filter(t => document.getElementById(t.id).checked);
+      const unchecked = tasks.filter(t => !document.getElementById(t.id).checked);
+      const progress = Math.round((checked.length / tasks.length) * 100);
+      const stage = getStageAdvice(daysLeft);
+
+      const priority = unchecked.slice(0, 5);
+      const statusClass = stage.level === 'ok' ? 'status-ok' : stage.level === 'warn' ? 'status-warn' : 'status-danger';
+
+      const dataToSave = { destination, departDate, budget };
+      tasks.forEach(t => dataToSave[t.id] = document.getElementById(t.id).checked);
+      localStorage.setItem('exchangePrepData', JSON.stringify(dataToSave));
+
+      document.getElementById('result').innerHTML = `
+        <div class="result-box">
+          <span class="tag">目的地：${escapeHTML(destination)}</span>
+          <span class="tag">出發日：${departDate || '未填寫'}</span>
+          <p class="hint">距離出發還有</p>
+          <div class="big-number">${Number.isFinite(daysLeft) ? daysLeft : '--'} 天</div>
+          <p class="${statusClass}">${stage.text}</p>
+        </div>
+
+        <h2>完成進度：${progress}%</h2>
+        <div class="progress-wrap"><div class="progress-bar" style="width:${progress}%"></div></div>
+        <p class="hint">已完成 ${checked.length} / ${tasks.length} 項</p>
+
+        <h2>下一步優先做這些</h2>
+        ${priority.length ? `<ul>${priority.map(t => `<li>${t.label}</li>`).join('')}</ul>` : '<p class="status-ok">太棒了！目前清單都完成了。</p>'}
+
+        <h2 style="margin-top:18px;">預算提醒</h2>
+        <p>${getBudgetAdvice(budget)}</p>
+
+        <h2 style="margin-top:18px;">建議本週行動</h2>
+        <ul>
+          <li>把未完成項目截圖或複製到待辦清單。</li>
+          <li>將重要文件存成雲端備份與紙本備份。</li>
+          <li>每週重新檢查一次進度，避免截止日前手忙腳亂。</li>
+        </ul>
+      `;
+    }
+
+    function resetAll() {
+      localStorage.removeItem('exchangePrepData');
+      location.reload();
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>'"]/g, tag => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+      }[tag]));
+    }
+
+    init();
+  </script>
+</body>
+</html>
